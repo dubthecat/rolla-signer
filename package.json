@@ -1,0 +1,17 @@
+{
+  "name": "rolla-agent-signer",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TEE (dstack / Intel TDX) signer for RollMarkets live trading agents — see ../docs/AGENT-SIGNER.md",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "viem": "2.58.14"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

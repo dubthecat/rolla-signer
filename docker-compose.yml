@@ -1,0 +1,43 @@
+# signer/docker-compose.yml — the agent signer on Phala Cloud / dstack (Intel TDX). See docs/AGENT-SIGNER.md § deploy.
+#
+# EVERYTHING IN THIS FILE IS MEASURED: dstack hashes it (inside app-compose.json) into the compose hash that the
+# TDX quote proves and that verifiers pin (AGENT_SIGNER_MEASUREMENT). So the security-relevant configuration lives
+# here as PLAIN values — the image digest and the policy (desks, caps, slippage bound, RPC host allow-list, admins).
+# Changing any of them is a new measurement that the app owner must allow on chain and verifiers must re-pin.
+#
+# Only true secrets come in as dstack ENCRYPTED env vars (not measured, never visible to the host):
+#   SIGNER_RPC_URLS    comma-separated https RPC URLs with their API keys; hosts must be in policy.rpcHosts
+#   SIGNER_API_TOKEN   the engine's bearer token (rate-limit gate only; never a policy override)
+services:
+  agent-signer:
+    # replace with the pushed image's digest at release: ghcr.io/<org>/rolla-agent-signer@sha256:<digest>
+    image: ghcr.io/dubthecat/rolla-signer@sha256:7dc4b4fbcfbcfaf8d01ee5122c0a5e51fb938389bf69e335a601ad723ab74b16
+    restart: always
+    ports:
+      - "8790:8790"
+    volumes:
+      - /var/run/dstack.sock:/var/run/dstack.sock
+      - signer-data:/data
+    environment:
+      SIGNER_PROVIDER: dstack
+      SIGNER_PORT: "8790"
+      SIGNER_STATE_FILE: /data/signer-state.json
+      # The policy (signer/policy.js DEFAULT_POLICY); caps in USD (rUSD, 18 decimals). `desks` must be the desk the
+      # engine's agents trade through (engine/server.js agentDesk(): the L3-active RollaDeskV2 in lib/versions.json).
+      # Until the placeholder is replaced the signer refuses to start (no valid desk = nothing it may sign for).
+      # 2026-12-19 testnet values: the v3 (L3-active) RollaDeskV2 on Robinhood Chain testnet; $25 per order and $100
+      # a day (an engine-held key is capped at $50 by the runtime anyway); quotes from two independent providers —
+      # Chainstack and Robinhood's official RPC. `admins` stays empty until the Safe exists (each owner can still kill
+      # their own agent with an owner-signed control, and the on-chain revoke always works).
+      SIGNER_POLICY: >-
+        {"desks":[{"chainId":46630,"address":"0x03b98ef40d01ed303342ae157c03ffdde2700da7"}],
+        "maxOrderUsd":25,"maxDayUsd":100,"maxDeadlineSec":300,"nonceWindowSec":600,
+        "maxSlippageBps":500,"rpcAgreeBps":100,"maxPriceMoveBps":0,"lookbackBlocks":0,
+        "ratePerMinute":6,"globalRatePerMinute":120,"poolFactories":[],
+        "rpcHosts":["robinhood-testnet.core.chainstack.com","rpc.testnet.chain.robinhood.com"],"minRpcs":2,
+        "admins":[],"controlMaxAgeSec":600}
+      SIGNER_RPC_URLS: ${SIGNER_RPC_URLS}
+      SIGNER_API_TOKEN: ${SIGNER_API_TOKEN}
+
+volumes:
+  signer-data:
