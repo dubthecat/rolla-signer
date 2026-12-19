@@ -11,7 +11,7 @@
 services:
   agent-signer:
     # replace with the pushed image's digest at release: ghcr.io/<org>/rolla-agent-signer@sha256:<digest>
-    image: ghcr.io/dubthecat/rolla-signer@sha256:7dc4b4fbcfbcfaf8d01ee5122c0a5e51fb938389bf69e335a601ad723ab74b16
+    image: ghcr.io/dubthecat/rolla-signer@sha256:36d752027933b2f490d82fed7cfcf8c1040e2ce10851bb11d227e71d3e95337c
     restart: always
     ports:
       - "8790:8790"
